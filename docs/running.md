@@ -27,6 +27,8 @@ RPC_URL=http://127.0.0.1:8545 npm run ui
 
 Both create a fresh wallet and write test ETH and LBTC into the fork's state. Every call after that goes to the deployed contracts. The page is served at http://127.0.0.1:3000.
 
+<img src="../media/demo.gif" width="720" alt="The page on a local fork: a test wallet is created, 0.0005 LBTC is deposited, and a withdrawal is queued">
+
 On a fork the page creates its own test wallet. If Anvil exits with `block not found`, the public RPC dropped a request. Start it again.
 
 ## Run on mainnet with MetaMask
@@ -79,5 +81,6 @@ The vault's on-chain name is "Lombard BTC Vault". "Lombard DeFi Vault" is the la
 
 - The script does not wait for the solver's payout or cancel a request with `cancelOnChainWithdraw`.
 - It does not deposit from Base or BNB Chain.
-- The full flow is verified on a mainnet fork. It has not yet been run with real funds on mainnet. The MetaMask path was tested on a fork with a simulated wallet, not with MetaMask itself.
+- The page has been run on mainnet with MetaMask. The command-line flow is verified on a mainnet fork and has not been run with real funds.
+- The solver's payout of the queued withdrawal is outside the script and is not shown here.
 - TypeScript is pinned to v5. The current `ts-node` does not run on TypeScript 7.
