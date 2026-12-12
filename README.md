@@ -2,6 +2,10 @@
 
 A TypeScript script (ethers v6) that talks to the [Lombard DeFi Vault](https://app.veda.tech/vaults/Lombard-DeFi-Vault) on Ethereum mainnet. It prints live vault metadata, deposits LBTC, reads the share balance, and withdraws.
 
+![Demo of the local UI: load vault metadata, create a test wallet, deposit, withdraw](docs/demo.gif)
+
+The recording shows the optional local UI running against a mainnet fork. It calls the same code as the CLI.
+
 ## Run it
 
 ```bash
@@ -13,6 +17,7 @@ cp .env.example .env
 |---|---|---|
 | `npm run info` | Metadata only (name, APY, TVL, token). Read only. | Nothing |
 | `npm run fork` | Full deposit and withdraw flow against a local mainnet fork. | [Anvil](https://book.getfoundry.sh/anvil/) |
+| `npm run ui` | The same flow as a small web page, on a local mainnet fork. | [Anvil](https://book.getfoundry.sh/anvil/) |
 | `npm start` | Full flow on mainnet with real transactions. | `PRIVATE_KEY`, a little LBTC and ETH |
 
 **Fork mode** needs no key and no funds. Start a fork, then point the script at it:
@@ -23,6 +28,14 @@ RPC_URL=http://127.0.0.1:8545 npm run fork
 ```
 
 The script generates a fresh wallet and writes test ETH and 100 sats of LBTC into the fork's state. Everything after that runs against the real deployed contracts.
+
+**The UI** also runs on a fork. With Anvil running as above:
+
+```bash
+RPC_URL=http://127.0.0.1:8545 npm run ui
+```
+
+Open http://127.0.0.1:3000. It is fork only by design: it creates its own throwaway wallet, so no real key is ever typed into a browser. For mainnet, use the CLI.
 
 **Mainnet** sends four transactions (two approvals, the deposit, the withdrawal request). On the fork they used about 436,000 gas in total. The default deposit is 0.000001 LBTC; change it with `DEPOSIT_AMOUNT`.
 
@@ -91,10 +104,13 @@ Things I found by reading the contracts' live state, which shaped the script:
 ## Layout
 
 ```
-src/index.ts     the flow: metadata, deposit, balance, withdraw
+src/index.ts     CLI: metadata, deposit, balance, withdraw
+src/vault.ts     the contract calls: pre-flight checks, deposit, withdrawal request
 src/metadata.ts  APY (Veda API) and TVL (on-chain)
 src/config.ts    addresses and ABIs
 src/fork.ts      fork-only wallet funding
+src/web.ts       local server for the UI (Node's built-in http, no extra dependencies)
+web/index.html   the UI page
 ```
 
 TypeScript is pinned to v5 because the current `ts-node` does not run on TypeScript 7.

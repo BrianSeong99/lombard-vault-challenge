@@ -7,7 +7,8 @@
     "start": "ts-node src/index.ts",
     "info": "ts-node src/index.ts --info",
     "fork": "ts-node src/index.ts --fork",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ui": "ts-node src/web.ts"
   },
   "keywords": [],
   "author": "",
