@@ -1,8 +1,7 @@
 {
   "name": "lombard-vault-challenge",
   "version": "1.0.0",
-  "description": "Deposit, balance, withdraw and metadata for the Lombard DeFi Vault (Veda BoringVault)",
-  "main": "src/index.ts",
+  "description": "Deposit, balance, withdraw and metadata for the Lombard DeFi Vault",
   "scripts": {
     "start": "ts-node src/index.ts",
     "info": "ts-node src/index.ts --info",
@@ -10,8 +9,7 @@
     "typecheck": "tsc --noEmit",
     "ui": "ts-node src/web.ts"
   },
-  "keywords": [],
-  "author": "",
+  "author": "Brian Seong",
   "license": "ISC",
   "dependencies": {
     "dotenv": "^18.0.10",

@@ -64,4 +64,4 @@ sequenceDiagram
 
 The script sends steps 1, 2, 6, and 7. Steps 3 to 5 and 8 happen inside those transactions. Steps 9 and 10 belong to the solver.
 
-For the contracts, the code map, and the design choices, see the [architecture](docs/architecture.md).
+For the contracts, the code layout, and what I found reading them, see the [architecture](docs/architecture.md).

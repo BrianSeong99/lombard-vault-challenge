@@ -1,48 +1,24 @@
-import { Contract, JsonRpcProvider, Provider, formatUnits } from "ethers";
-import {
-  ACCOUNTANT_ABI,
-  ADDRESSES,
-  CHAINLINK_ABI,
-  ERC20_ABI,
-  OTHER_SHARE_CHAINS,
-  VEDA_APY_URL,
-} from "./config";
+import { Contract, FetchRequest, JsonRpcProvider, Provider } from "ethers";
+import { ACCOUNTANT_ABI, ADDRESSES, CHAINLINK_ABI, DECIMALS, ERC20_ABI, OTHER_SHARE_CHAINS, VEDA_APY_URL } from "./config";
 
-export type VaultMetadata = {
-  name: string;
-  symbol: string;
-  decimals: number;
-  /** 7-day trailing APY as a fraction (0.028 = 2.8%), or null if the API is unreachable. */
-  apy: number | null;
-  tvlUsd: number;
-  tvlBtc: number;
-  /** Chains whose share supply is included in the TVL figure. */
-  tvlChains: string[];
-};
-
-/** APY comes from Veda's API: it is a trailing average, so it cannot be read from a single block. */
+// APY is a 7-day average, so it has to come from Veda's API. Returns null if the API is down.
 async function fetchApy(): Promise<number | null> {
   try {
     const res = await fetch(VEDA_APY_URL, { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return null;
     const body: any = await res.json();
-    const entry = Array.isArray(body) ? body[0] : body?.Response ?? body;
-    const apy = Number(Array.isArray(entry) ? entry[0]?.apy : entry?.apy);
-    return Number.isFinite(apy) ? apy : null;
+    return body.Response.apy;
   } catch {
     return null;
   }
 }
 
-/** Share supply on another chain. Best effort: a slow public RPC should not break the script. */
+// Share supply on another chain, or null if that RPC doesn't answer in time.
 async function supplyOn(rpc: string): Promise<bigint | null> {
-  const provider = new JsonRpcProvider(rpc, undefined, { staticNetwork: true });
+  const req = new FetchRequest(rpc);
+  req.timeout = 8_000;
+  const provider = new JsonRpcProvider(req, undefined, { staticNetwork: true });
   try {
-    const vault = new Contract(ADDRESSES.vault, ERC20_ABI, provider);
-    return await Promise.race([
-      vault.totalSupply() as Promise<bigint>,
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000)),
-    ]);
+    return await new Contract(ADDRESSES.vault, ERC20_ABI, provider).totalSupply();
   } catch {
     return null;
   } finally {
@@ -50,43 +26,34 @@ async function supplyOn(rpc: string): Promise<bigint | null> {
   }
 }
 
-/**
- * TVL is computed on-chain: total share supply x share price x BTC price.
- * The accountant quotes one share in the vault's base asset (WBTC), and Chainlink prices BTC in USD.
- */
-export async function getVaultMetadata(provider: Provider): Promise<VaultMetadata> {
+export async function getVaultMetadata(provider: Provider) {
   const vault = new Contract(ADDRESSES.vault, ERC20_ABI, provider);
   const accountant = new Contract(ADDRESSES.accountant, ACCOUNTANT_ABI, provider);
   const feed = new Contract(ADDRESSES.btcUsdFeed, CHAINLINK_ABI, provider);
 
-  const [name, symbol, decimals, ethSupply, base, apy] = await Promise.all([
+  const [name, symbol, decimals, ethSupply, btcPerShare, round, apy, others] = await Promise.all([
     vault.name() as Promise<string>,
     vault.symbol() as Promise<string>,
-    vault.decimals().then(Number) as Promise<number>,
+    vault.decimals() as Promise<bigint>,
     vault.totalSupply() as Promise<bigint>,
-    accountant.base() as Promise<string>,
-    fetchApy(),
-  ]);
-
-  const [ratePerShare, round, feedDecimals, others] = await Promise.all([
-    accountant.getRateInQuoteSafe(base) as Promise<bigint>,
+    accountant.getRateSafe() as Promise<bigint>, // price of one share in WBTC
     feed.latestRoundData(),
-    feed.decimals().then(Number) as Promise<number>,
+    fetchApy(),
     Promise.all(OTHER_SHARE_CHAINS.map((c) => supplyOn(c.rpc))),
   ]);
 
+  // TVL = share supply on every chain x share price x BTC price.
   let supply = ethSupply;
   const tvlChains = ["Ethereum"];
   others.forEach((s, i) => {
-    if (s !== null) {
-      supply += s;
-      tvlChains.push(OTHER_SHARE_CHAINS[i].name);
-    }
+    if (s === null) return;
+    supply += s;
+    tvlChains.push(OTHER_SHARE_CHAINS[i].name);
   });
 
-  // Base asset (WBTC) and shares both use 8 decimals, so the rate is scaled by 10^decimals.
-  const tvlBtc = Number(formatUnits((supply * ratePerShare) / 10n ** BigInt(decimals), decimals));
-  const btcUsd = Number(formatUnits(round.answer as bigint, feedDecimals));
+  const unit = 10 ** DECIMALS; // shares, WBTC and the Chainlink feed are all 8 decimals
+  const tvlBtc = (Number(supply) / unit) * (Number(btcPerShare) / unit);
+  const tvlUsd = tvlBtc * (Number(round.answer) / unit);
 
-  return { name, symbol, decimals, apy, tvlBtc, tvlUsd: tvlBtc * btcUsd, tvlChains };
+  return { name, symbol, decimals: Number(decimals), apy, tvlBtc, tvlUsd, tvlChains };
 }
