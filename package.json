@@ -1,0 +1,24 @@
+{
+  "name": "lombard-vault-challenge",
+  "version": "1.0.0",
+  "description": "Deposit, balance, withdraw and metadata for the Lombard DeFi Vault (Veda BoringVault)",
+  "main": "src/index.ts",
+  "scripts": {
+    "start": "ts-node src/index.ts",
+    "info": "ts-node src/index.ts --info",
+    "fork": "ts-node src/index.ts --fork",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "ethers": "^6.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
