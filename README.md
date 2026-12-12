@@ -6,7 +6,7 @@ Deposit LBTC into the [Lombard DeFi Vault](https://app.veda.tech/vaults/Lombard-
 
 <img src="media/demo.gif" width="720" alt="A local web page loads the vault's APY and TVL, creates a test wallet, deposits 0.0005 LBTC for vault shares, then queues a withdrawal">
 
-On a local mainnet fork, the page loads the vault's APY, TVL and share token, then creates a funded test wallet. Depositing 0.0005 LBTC returns 0.00048958 LBTCv. Withdrawing sends the shares to the queue and shows the LBTC payable in about an hour. The page and the script share the same contract calls.
+On a local mainnet fork, the page loads the vault's APY, TVL and share token, then creates a funded test wallet. Depositing 0.0005 LBTC returns 0.00048958 LBTCv. Withdrawing sends the shares to the queue and shows the LBTC payable in about an hour. The page and the script share the same contract calls. On mainnet the same page connects MetaMask, and the wallet signs each transaction.
 
 ## Choose how to run it
 
@@ -14,8 +14,9 @@ On a local mainnet fork, the page loads the vault's APY, TVL and share token, th
 | --- | --- | --- |
 | `npm run info` | Prints the vault name, APY, TVL, and token. Read only. | Nothing. |
 | `npm run fork` | Runs the full deposit and withdrawal flow from the terminal on a mainnet fork. | [Anvil](https://book.getfoundry.sh/anvil/). No key or funds. |
-| `npm run ui` | Serves the page from the demo on a mainnet fork. | Anvil. No key or funds. |
-| `npm start` | Runs the full flow on mainnet with real transactions. | A wallet key, a little LBTC, and ETH for gas. |
+| `RPC_URL=http://127.0.0.1:8545 npm run ui` | Serves the page from the demo on a mainnet fork, with a test wallet. | Anvil. No key or funds. |
+| `npm run ui` | Serves the same page on mainnet. MetaMask signs each transaction. | MetaMask with a little LBTC and ETH for gas. |
+| `npm start` | Runs the full flow on mainnet from the terminal. | A wallet key in `.env`, a little LBTC, and ETH for gas. |
 
 Start with `npm install`, `cp .env.example .env`, and `npm run info`. [Running the script](docs/running.md) covers the fork, the page, mainnet, and sample output.
 

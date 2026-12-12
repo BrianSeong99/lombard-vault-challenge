@@ -27,9 +27,20 @@ RPC_URL=http://127.0.0.1:8545 npm run ui
 
 Both create a fresh wallet and write test ETH and LBTC into the fork's state. Every call after that goes to the deployed contracts. The page is served at http://127.0.0.1:3000.
 
-The page runs on a fork only. It creates its own wallet, so a real key never reaches a browser. If Anvil exits with `block not found`, the public RPC dropped a request. Start it again.
+On a fork the page creates its own test wallet. If Anvil exits with `block not found`, the public RPC dropped a request. Start it again.
 
-## Run on mainnet
+## Run on mainnet with MetaMask
+
+1. Hold a little LBTC and ETH for gas on Ethereum mainnet in MetaMask.
+2. Run `npm run ui` with `RPC_URL` at its default, then open http://127.0.0.1:3000.
+3. Select **Connect MetaMask**, enter an amount, and select **Deposit**. Confirm the approval, then the deposit, in the wallet.
+4. Select **Withdraw**. Confirm the approval, then the withdrawal request.
+
+The local server reads the chain and prepares each unsigned transaction. MetaMask signs and sends it, so no key reaches the server or the page. Each prompt shows the contract being called. Check it against the [contract addresses](architecture.md#contracts) before confirming.
+
+The withdrawal field fills with the shares the deposit minted. Shares you already held are left alone unless you raise the number.
+
+## Run on mainnet from the terminal
 
 1. Fund a wallet you use for nothing else with ETH for gas and a little more LBTC than the deposit.
 2. Set `PRIVATE_KEY` in `.env`. Leave `RPC_URL` at its default.
@@ -68,5 +79,5 @@ The vault's on-chain name is "Lombard BTC Vault". "Lombard DeFi Vault" is the la
 
 - The script does not wait for the solver's payout or cancel a request with `cancelOnChainWithdraw`.
 - It does not deposit from Base or BNB Chain.
-- The full flow is verified on a mainnet fork. It has not yet been run with real funds on mainnet.
+- The full flow is verified on a mainnet fork. It has not yet been run with real funds on mainnet. The MetaMask path was tested on a fork with a simulated wallet, not with MetaMask itself.
 - TypeScript is pinned to v5. The current `ts-node` does not run on TypeScript 7.

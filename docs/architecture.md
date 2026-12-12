@@ -23,10 +23,16 @@ The addresses come from Lombard's public SDK. Each was checked on-chain: the tel
 | [src/metadata.ts](../src/metadata.ts) | Reads name, symbol, and decimals. Fetches APY and computes TVL. |
 | [src/config.ts](../src/config.ts) | Contract addresses and the functions the script uses from each ABI. |
 | [src/fork.ts](../src/fork.ts) | Detects a local fork and funds a test wallet on it. |
-| [src/web.ts](../src/web.ts) | A local HTTP server for the page, built on Node's `http` module. |
+| [src/web.ts](../src/web.ts) | A local HTTP server for the page, built on Node's `http` module. On mainnet it builds unsigned transactions for the browser wallet. On a fork it signs with a test wallet. |
 | [web/index.html](../web/index.html) | The page from the demo. |
 
 The command line and the page both call `src/vault.ts`, so they cannot drift apart.
+
+## Signing in the browser
+
+On mainnet the page never holds a key. For each step it asks the server for the next transaction, and the server returns the target contract and calldata. MetaMask signs and sends it. The page then polls the server for the receipt and asks for the next step.
+
+The server returns one transaction at a time. If an allowance is short it returns the approval first, and the action only after that approval is mined. A deposit is therefore two prompts, and a withdrawal request is two more.
 
 ## Trace one run
 
