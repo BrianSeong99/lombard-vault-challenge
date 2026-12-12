@@ -73,6 +73,35 @@ The vault is a Veda BoringVault, which is not ERC-4626. There is no single `depo
 | Accountant | `0x28634D0c5edC67CF2450E74deA49B90a4FF93dCE` | Share price. |
 | BoringOnChainQueue | `0x4a20F4948c435fDA923399F89800CdC373de88cB` | Withdrawals. |
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Script
+    participant L as LBTC token
+    participant T as Teller
+    participant V as BoringVault
+    participant Q as BoringOnChainQueue
+    participant X as Solver
+
+    Note over S,V: Deposit
+    S->>L: approve(vault, amount)
+    S->>T: deposit(LBTC, amount, minimumMint)
+    T->>V: enter()
+    V->>L: pull LBTC from wallet
+    V-->>S: mint LBTCv shares
+
+    Note over S,Q: Withdraw request
+    S->>V: approve(queue, shares)
+    S->>Q: requestOnChainWithdraw(LBTC, shares, discount, deadline)
+    Q->>V: take shares from wallet
+
+    Note over S,X: About 1 hour later, outside the script
+    X->>Q: solveOnChainWithdraws(request)
+    X-->>S: LBTC paid to wallet
+```
+
+The script sends steps 1, 2, 6 and 7. Steps 3 to 5 and 8 happen inside those transactions. Steps 9 and 10 are the solver's.
+
 Things I found by reading the contracts' live state, which shaped the script:
 
 - **Only LBTC can be deposited.** The teller's `assetData` shows deposits disabled for WBTC and cbBTC.
